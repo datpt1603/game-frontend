@@ -30,10 +30,12 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   position: relative;
   min-height: 100dvh;
   max-width: 28rem;
+  overflow-x: hidden;
   margin: 0 auto;
-  padding-top: max(
-    var(--tg-safe-area-inset-top, 0px),
-    var(--tg-content-safe-area-inset-top, 0px)
+  padding-top: calc(
+    var(--tg-safe-area-inset-top, 0px) +
+    var(--tg-content-safe-area-inset-top, 0px) +
+    56px
   );
   background: linear-gradient(180deg, #faf4ec 0%, #efe3d2 100%);
   color: var(--game-text);
@@ -222,7 +224,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .production-summary { display: flex; justify-content: space-between; gap: .4rem; margin: .15rem 0 .4rem; color: #59442e; font-size: .65rem; }
 .production-summary strong { text-align: right; }
 .harvest-progress { position: relative; height: .63rem; overflow: hidden; border: 1px solid #9e8568; border-radius: 999px; background: #c7b49d; }
-.harvest-progress span { display: block; width: 75%; height: 100%; border-right: 1px solid #a26d22; border-radius: inherit; background: linear-gradient(90deg, #f8d96a, #f6a82d); }
+.harvest-progress span { display: block; height: 100%; border-right: 1px solid #a26d22; border-radius: inherit; background: linear-gradient(90deg, #f8d96a, #f6a82d); transition: width .5s ease; }
 .harvest-progress b { position: absolute; top: 50%; right: .22rem; transform: translateY(-50%); color: #fffdf6; font-size: .43rem; text-shadow: 0 1px 2px #5c472e; }
 .harvest-countdown { margin-top: .28rem; color: #6c5741; font-size: .59rem; }
 .harvest-button { display: block; width: 100%; margin-top: .45rem; border: 2px solid #4a3222; border-bottom-width: 4px; border-radius: .65rem; background: #f5e6c8; padding: .43rem .6rem; color: #4a3222; font-size: .72rem; font-weight: 900; }
@@ -283,13 +285,15 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .farm-action-button small { overflow: hidden; font-size: .5rem; text-overflow: ellipsis; white-space: nowrap; }
 .ad-action { background: linear-gradient(#68c65b, #42a846); }
 .speed-action { background: linear-gradient(#ffad42, #f47e28); }
+.ad-action:disabled { background: #f5e6c8; color: #4a3222; opacity: 1; text-shadow: none; }
+.speed-action:disabled { opacity: .62; }
 
 .game-bottom-nav {
   min-height: 4.1rem;
   align-items: center;
   border-top: 2px solid #d4bea0;
   background: rgb(255 250 241 / 97%);
-  padding-bottom: max(.45rem, var(--tg-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding-bottom: max(12px, var(--tg-safe-area-inset-bottom, 0px));
   box-shadow: 0 -3px 12px rgb(74 50 34 / 8%);
   backdrop-filter: blur(10px);
 }

@@ -5,9 +5,11 @@ import { formatNumber } from "@/utils/format";
 
 export default function GameHeader({ session }) {
   const { game, user } = session;
-  const mainName = game.main_currency_name || "Tiền chính";
-  const subName = game.sub_currency_name || "Tiền phụ";
-  const level = user.level ?? user.current_level ?? 1;
+  const mainName = game.main_currency_name || "—";
+  const subName = game.sub_currency_name || "—";
+  const level = user.farm_level ?? user.level ?? user.current_level;
+  const mainBalance = user.main_balance ?? user.main_currency_balance;
+  const subBalance = user.sub_balance ?? user.sub_currency_balance;
 
   return (
     <header className="game-header">
@@ -26,22 +28,22 @@ export default function GameHeader({ session }) {
           </h1>
         </div>
         <div className="level-badge">
-          <span aria-hidden="true">⭐</span> Cấp {formatNumber(level)}
+          <span aria-hidden="true">⭐</span> Cấp {level == null ? "—" : formatNumber(level)}
         </div>
       </div>
       <div className="currency-hud">
         <div className="currency-pill">
           <span className="currency-icon" aria-hidden="true">🫘</span>
           <span className="currency-copy">
-            <strong>{formatNumber(user.main_balance ?? user.main_currency_balance)}</strong>
+            <strong>{mainBalance == null ? "—" : formatNumber(mainBalance)}</strong>
             <small>{mainName}</small>
           </span>
           <span className="currency-add" aria-hidden="true">+</span>
         </div>
         <div className="currency-pill">
-          <span className="currency-icon" aria-hidden="true">🧪</span>
+          <span className="currency-icon" aria-hidden="true">🌿</span>
           <span className="currency-copy">
-            <strong>{formatNumber(user.sub_balance ?? user.sub_currency_balance)}</strong>
+            <strong>{subBalance == null ? "—" : formatNumber(subBalance)}</strong>
             <small>{subName}</small>
           </span>
           <span className="currency-add" aria-hidden="true">+</span>
