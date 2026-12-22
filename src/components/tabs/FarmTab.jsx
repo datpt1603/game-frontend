@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { harvest, upgrade } from "@/services/farmService";
 import { showAdsgramAd } from "@/lib/adsgram";
@@ -63,74 +64,100 @@ export default function FarmTab({ session, notify, refreshSession }) {
   }
 
   return (
-    <div className="space-y-4">
-      <section className="panel overflow-hidden">
-        <div className="mb-5 flex items-center gap-3">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-3xl" aria-hidden="true">
-            {game.icon_building || "🏠"}
+    <div className="farm-tab">
+      <section className="farm-hero">
+        <Image
+          alt="Vườn cà phê"
+          className="farm-hero-image"
+          fill
+          priority
+          sizes="(max-width: 448px) 100vw, 448px"
+          src="/images/coffee-farm-bg.png"
+        />
+        {canHarvest && (
+          <div className="harvest-bubble">
+            🌾 Sẵn sàng thu hoạch!
           </div>
-          <div className="min-w-0">
-            <p className="muted">Công trình cấp {formatNumber(level)}</p>
-            <h2 className="truncate text-xl font-extrabold">{game.building_name || "Công trình"}</h2>
-          </div>
-        </div>
-        <div className="rounded-2xl bg-emerald-50 px-4 py-5 text-center">
-          <p className="text-sm font-medium text-emerald-800">Sản lượng mỗi ca</p>
-          <p className="mt-1 text-2xl font-extrabold text-emerald-900">
-            {formatNumber(production)} {game.main_currency_name || ""}
-          </p>
-          <div className="mt-4 text-sm text-slate-600">
-            {canHarvest ? "Đã sẵn sàng thu hoạch" : `Ca tiếp theo sau ${formattedCountdown}`}
-          </div>
-        </div>
-        <button
-          className="button-primary mt-4 w-full"
-          disabled={!canHarvest || Boolean(busy)}
-          onClick={onHarvest}
-          type="button"
-        >
-          {busy === "harvest" ? "Đang thu hoạch..." : "🌾 Thu hoạch ngay"}
-        </button>
-        {!canHarvest && (
-          <button
-            className="button-secondary mt-2 w-full"
-            disabled={Boolean(busy)}
-            onClick={onSpeedup}
-            type="button"
-          >
-            {busy === "ad" ? "Đang tải quảng cáo..." : `📺 Xem QC giảm ${speedupMinutes} phút chờ`}
-          </button>
         )}
       </section>
 
-      <section className="panel">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Phát triển</p>
-            <h3 className="mt-1 text-lg font-extrabold">Nâng cấp công trình</h3>
-            <p className="muted mt-1">Tăng sản lượng cho những ca tiếp theo.</p>
-          </div>
-          <span className="text-3xl" aria-hidden="true">⬆️</span>
+      <section className="production-card">
+        <div className="production-ribbon">
+          {`CÔNG TRÌNH CẤP ${formatNumber(level)} - ${game.building_name || "NÔNG TRẠI"}`}
         </div>
-        <div className="my-4 flex items-center justify-between rounded-xl bg-amber-50 p-3 text-sm">
-          <span>Chi phí nâng cấp</span>
+        <div className="production-summary">
+          <span>Sản lượng: {formatNumber(production)} / giờ</span>
+          <strong>{formatNumber(production)} {game.main_currency_name || ""}</strong>
+        </div>
+        <div
+          aria-label="Tiến độ thu hoạch"
+          aria-valuemax="100"
+          aria-valuemin="0"
+          aria-valuenow="75"
+          className="harvest-progress"
+          role="progressbar"
+        >
+          <span />
+          <b>75%</b>
+        </div>
+        <p className="harvest-countdown">
+          {canHarvest
+            ? "Đã sẵn sàng thu hoạch"
+            : `Sắp đến ca thu hoạch (${formattedCountdown})`}
+        </p>
+      </section>
+
+      <section className="upgrade-card">
+        <div className="upgrade-copy">
+          <h2>Nâng cấp công trình (Cấp {formatNumber(level)} → {formatNumber(level + 1)})</h2>
+          <p>+50 {game.main_currency_name || "sản lượng"} / giờ</p>
           <strong>💎 {formatNumber(upgradeCost)} {game.sub_currency_name || ""}</strong>
+          {subBalance < upgradeCost && !atMaxLevel && (
+            <small>Còn thiếu {formatNumber(upgradeCost - subBalance)} {game.sub_currency_name || ""}</small>
+          )}
         </div>
         <button
-          className="button-secondary w-full"
+          className="upgrade-button"
           disabled={Boolean(busy) || atMaxLevel || subBalance < upgradeCost}
           onClick={onUpgrade}
           type="button"
         >
           {busy === "upgrade"
-            ? "Đang nâng cấp..."
+            ? "ĐANG NÂNG..."
             : atMaxLevel
-              ? "Đã đạt cấp tối đa"
+              ? "ĐẠT CẤP TỐI ĐA"
               : subBalance < upgradeCost
-                ? "Không đủ tiền phụ"
-                : "Nâng cấp"}
+                ? "THIẾU PHÂN BÓN"
+                : "NÂNG CẤP NGAY"}
         </button>
       </section>
+
+      <div className="farm-actions">
+        <button
+          className="farm-action-button ad-action"
+          disabled={!canHarvest || Boolean(busy)}
+          onClick={onHarvest}
+          type="button"
+        >
+          <span aria-hidden="true">🌾</span>
+          <span>
+            <strong>{busy === "harvest" ? "ĐANG THU..." : "THU HOẠCH"}</strong>
+            <small>{canHarvest ? "Thu hoạch ngay" : "Chưa đến ca"}</small>
+          </span>
+        </button>
+        <button
+          className="farm-action-button speed-action"
+          disabled={canHarvest || Boolean(busy)}
+          onClick={onSpeedup}
+          type="button"
+        >
+          <span aria-hidden="true">⏱️</span>
+          <span>
+            <strong>{busy === "ad" ? "ĐANG TẢI..." : "TĂNG TỐC"}</strong>
+            <small>{`📺 Xem QC · giảm ${formatNumber(speedupMinutes)} phút`}</small>
+          </span>
+        </button>
+      </div>
     </div>
   );
 }
