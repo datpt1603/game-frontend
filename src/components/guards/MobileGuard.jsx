@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UI_ICONS } from "@/lib/gameIcons";
 
 const ALLOWED_TG_PLATFORMS = new Set(["android", "ios", "android_x"]);
 const BLOCKED_SHORTCUTS = new Set(["i", "j", "c", "u"]);
@@ -47,7 +48,9 @@ export default function MobileGuard({ children }) {
     return (
       <div className="screen-center bg-emerald-50 px-6">
         <div className="panel max-w-sm">
-          <div className="mb-3 text-4xl" aria-hidden="true">📱</div>
+          <div className="mb-3 flex justify-center" aria-hidden="true">
+            <UI_ICONS.mobile size={36} />
+          </div>
           <h1 className="text-xl font-bold">Vui lòng mở game trên điện thoại</h1>
           <p className="muted mt-2">
             Trò chơi này chỉ hỗ trợ Telegram trên Android hoặc iOS.

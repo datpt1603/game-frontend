@@ -1,12 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { UI_ICONS } from "@/lib/gameIcons";
 
 function isJoined(channel) {
   return Boolean(channel.is_member ?? channel.is_joined ?? channel.joined ?? channel.subscribed);
 }
 
 export default function JoinChannelGate({ channels = [], onCheckAgain }) {
+  const CheckIcon = UI_ICONS.check;
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -35,7 +37,9 @@ export default function JoinChannelGate({ channels = [], onCheckAgain }) {
   return (
     <div className="screen-center bg-emerald-50 px-4">
       <section className="panel w-full max-w-md text-left">
-        <div className="mb-3 text-center text-4xl" aria-hidden="true">📣</div>
+        <div className="mb-3 flex justify-center" aria-hidden="true">
+          <UI_ICONS.channels size={36} />
+        </div>
         <h1 className="text-center text-xl font-bold">Tham gia cộng đồng</h1>
         <p className="muted mb-5 mt-2 text-center">
           Hãy tham gia đầy đủ các nhóm/kênh để tiếp tục chơi.
@@ -52,8 +56,9 @@ export default function JoinChannelGate({ channels = [], onCheckAgain }) {
                   <p className="truncate font-semibold">
                     {channel.title || channel.name || channel.username || "Kênh cộng đồng"}
                   </p>
-                  <p className={`text-xs ${joined ? "text-emerald-700" : "text-amber-700"}`}>
-                    {joined ? "✓ Đã tham gia" : "Chưa tham gia"}
+                  <p className={`flex items-center gap-1 text-xs ${joined ? "text-emerald-700" : "text-amber-700"}`}>
+                    {joined && <CheckIcon aria-hidden="true" size={13} />}
+                    {joined ? "Đã tham gia" : "Chưa tham gia"}
                   </p>
                 </div>
                 {!joined && (

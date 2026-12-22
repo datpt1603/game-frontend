@@ -13,6 +13,7 @@ import WithdrawTab from "@/components/tabs/WithdrawTab";
 import { useGameSession } from "@/hooks/useGameSession";
 import { useToast } from "@/hooks/useToast";
 import { DEFAULT_THEME } from "@/constants/banks";
+import { UI_ICONS } from "@/lib/gameIcons";
 const TAB_COMPONENTS = {
   farm: FarmTab,
   shop: ShopTab,
@@ -37,7 +38,9 @@ function GameApp() {
     return (
       <div className="screen-center">
         <div className="panel max-w-sm text-center">
-          <span className="mb-3 block text-3xl" aria-hidden="true">⚠️</span>
+          <span className="mb-3 flex justify-center" aria-hidden="true">
+            <UI_ICONS.error size={32} />
+          </span>
           <h1 className="text-xl font-bold">Không thể tải trò chơi</h1>
           <p className="muted mt-2">{error || "Vui lòng thử lại sau."}</p>
           <button className="button-primary mt-5 w-full" onClick={refreshSession}>

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { harvest, upgrade } from "@/services/farmService";
 import { showAdsgramAd } from "@/lib/adsgram";
+import { resolveGameIcons, UI_ICONS } from "@/lib/gameIcons";
 import { useCountdown } from "@/hooks/useCountdown";
 import { formatNumber } from "@/utils/format";
 
@@ -11,6 +12,13 @@ const wait = (milliseconds) => new Promise((resolve) => window.setTimeout(resolv
 
 export default function FarmTab({ session, notify, refreshSession }) {
   const { game, user, level_config: levelConfig } = session;
+  const icons = resolveGameIcons(game);
+  const BuildingIcon = icons.building;
+  const MainCurrencyIcon = icons.mainCurrency;
+  const SubCurrencyIcon = icons.subCurrency;
+  const HarvestIcon = UI_ICONS.harvest;
+  const AdIcon = UI_ICONS.ad;
+  const SpeedupIcon = UI_ICONS.speedup;
   const [busy, setBusy] = useState("");
   const rawLevel = user.farm_level ?? user.level ?? user.current_level;
   const parsedLevel = rawLevel == null ? Number.NaN : Number(rawLevel);
@@ -95,30 +103,41 @@ export default function FarmTab({ session, notify, refreshSession }) {
   return (
     <div className="farm-tab">
       <section className="farm-hero">
-        <Image
-          alt="Vườn cà phê"
-          className="farm-hero-image"
-          fill
-          priority
-          sizes="(max-width: 448px) 100vw, 448px"
-          src="/images/coffee-farm-bg.png"
-        />
+        {icons.farmBg ? (
+          <Image
+            alt={game.name || game.building_name || "Game farm"}
+            className="farm-hero-image"
+            fill
+            priority
+            sizes="(max-width: 448px) 100vw, 448px"
+            src={icons.farmBg}
+          />
+        ) : (
+          <div className="farm-hero-placeholder" aria-hidden="true">
+            <BuildingIcon size={52} strokeWidth={1.5} />
+          </div>
+        )}
         {canHarvest && (
           <div className="harvest-bubble">
-            🌾 Sẵn sàng thu hoạch!
+            <HarvestIcon aria-hidden="true" size={15} />
+            Sẵn sàng thu hoạch!
           </div>
         )}
       </section>
 
       <section className="production-card">
         <div className="production-ribbon">
-          {`CÔNG TRÌNH CẤP ${level === null ? "—" : formatNumber(level)} - ${game.building_name || "—"}`}
+          <BuildingIcon aria-hidden="true" size={13} />
+          <span>
+            {`CÔNG TRÌNH CẤP ${level === null ? "—" : formatNumber(level)} - ${game.building_name || "—"}`}
+          </span>
         </div>
         <div className="production-summary">
           <span>
             Sản lượng: {productionPerHour === null ? "—" : formatNumber(productionPerHour, 2)} / giờ
           </span>
           <strong>
+            <MainCurrencyIcon aria-hidden="true" size={14} />
             {mainBalance === null ? "—" : formatNumber(mainBalance)} {game.main_currency_name || ""}
           </strong>
         </div>
@@ -147,7 +166,10 @@ export default function FarmTab({ session, notify, refreshSession }) {
             {level === null ? "—" : formatNumber(level + 1)})
           </h2>
           <p>Nâng cấp để tăng sản lượng</p>
-          <strong>🌿 {upgradeCost === null ? "—" : formatNumber(upgradeCost)} {game.sub_currency_name || ""}</strong>
+          <strong>
+            <SubCurrencyIcon aria-hidden="true" size={15} />
+            {upgradeCost === null ? "—" : formatNumber(upgradeCost)} {game.sub_currency_name || ""}
+          </strong>
           {upgradeCost !== null && subBalance !== null && !canUpgrade && !atMaxLevel && (
             <small>
               Còn thiếu {formatNumber(Math.max(0, upgradeCost - subBalance))} {game.sub_currency_name || ""}
@@ -179,7 +201,7 @@ export default function FarmTab({ session, notify, refreshSession }) {
           onClick={onHarvest}
           type="button"
         >
-          <span aria-hidden="true">🌾</span>
+          <span aria-hidden="true"><HarvestIcon size={18} /></span>
           <span>
             <strong>{busy === "harvest" ? "ĐANG THU..." : "THU HOẠCH"}</strong>
             <small>{canHarvest ? "Thu hoạch ngay" : "Chưa đến ca"}</small>
@@ -196,13 +218,14 @@ export default function FarmTab({ session, notify, refreshSession }) {
           onClick={onSpeedup}
           type="button"
         >
-          <span aria-hidden="true">⏱️</span>
+          <span aria-hidden="true"><SpeedupIcon size={18} /></span>
           <span>
             <strong>{busy === "ad" ? "ĐANG TẢI..." : "TĂNG TỐC"}</strong>
-            <small>
+            <small className="ad-caption">
+              <AdIcon aria-hidden="true" size={11} />
               {adReduceMinutes === null
                 ? "Chưa có cấu hình quảng cáo"
-                : `📺 Xem QC · giảm ${formatNumber(adReduceMinutes)} phút`}
+                : `Xem QC · giảm ${formatNumber(adReduceMinutes)} phút`}
             </small>
           </span>
         </button>

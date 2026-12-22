@@ -1,6 +1,7 @@
 "use client";
 
 import { NAV_ITEMS } from "@/constants/banks";
+import { UI_ICONS } from "@/lib/gameIcons";
 
 export default function BottomNav({ activeTab, onChange }) {
   return (
@@ -10,6 +11,7 @@ export default function BottomNav({ activeTab, onChange }) {
     >
       {NAV_ITEMS.map((item) => {
         const active = activeTab === item.id;
+        const Icon = UI_ICONS[item.id];
         return (
           <button
             aria-current={active ? "page" : undefined}
@@ -20,7 +22,9 @@ export default function BottomNav({ activeTab, onChange }) {
             onClick={() => onChange(item.id)}
             type="button"
           >
-            <span className="text-lg leading-5" aria-hidden="true">{item.icon}</span>
+            <span className="nav-icon" aria-hidden="true">
+              <Icon size={19} strokeWidth={2.2} />
+            </span>
             <span className="truncate">{item.label}</span>
           </button>
         );

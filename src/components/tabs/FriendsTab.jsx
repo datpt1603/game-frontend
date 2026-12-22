@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getReferrals } from "@/services/farmService";
+import { UI_ICONS } from "@/lib/gameIcons";
 import { formatNumber } from "@/utils/format";
 
 export default function FriendsTab({ session, notify }) {
   const { game, user } = session;
+  const FriendsIcon = UI_ICONS.friends;
+  const FriendIcon = UI_ICONS.friend;
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -43,7 +46,9 @@ export default function FriendsTab({ session, notify }) {
   return (
     <div className="space-y-4">
       <section className="panel text-center">
-        <div className="mb-3 text-5xl" aria-hidden="true">👥</div>
+        <div className="mb-3 flex justify-center" aria-hidden="true">
+          <FriendsIcon size={42} strokeWidth={1.7} />
+        </div>
         <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Mời bạn bè</p>
         <h2 className="mt-1 text-xl font-extrabold">Cùng chơi, cùng nhận quà</h2>
         <p className="muted mt-2">Chia sẻ liên kết bên dưới để mời bạn tham gia.</p>
@@ -72,7 +77,9 @@ export default function FriendsTab({ session, notify }) {
           <ul className="divide-y divide-slate-100">
             {friends.map((friend, index) => (
               <li className="flex items-center gap-3 py-3" key={friend.id || friend.telegram_id || index}>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-lg" aria-hidden="true">🙂</span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50" aria-hidden="true">
+                  <FriendIcon size={20} />
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">
                     {friend.first_name || friend.name || friend.username || "Người chơi"}

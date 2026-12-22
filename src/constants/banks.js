@@ -13,11 +13,11 @@ export const BANKS = [
 ];
 
 export const NAV_ITEMS = [
-  { id: "farm", label: "Trang trại", icon: "🏡" },
-  { id: "shop", label: "Cửa hàng", icon: "🛍️" },
-  { id: "tasks", label: "Nhiệm vụ", icon: "🎁" },
-  { id: "friends", label: "Bạn bè", icon: "👥" },
-  { id: "withdraw", label: "Rút tiền", icon: "💸" },
+  { id: "farm", label: "Trang trại" },
+  { id: "shop", label: "Cửa hàng" },
+  { id: "tasks", label: "Nhiệm vụ" },
+  { id: "friends", label: "Bạn bè" },
+  { id: "withdraw", label: "Rút tiền" },
 ];
 
 export const DEFAULT_THEME = {

@@ -2,10 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { exchange, redeemGiftcode } from "@/services/farmService";
+import { UI_ICONS } from "@/lib/gameIcons";
 import { formatNumber } from "@/utils/format";
 
 export default function ShopTab({ session, notify, refreshSession }) {
   const { game, user } = session;
+  const ExchangeIcon = UI_ICONS.exchange;
+  const GiftcodeIcon = UI_ICONS.giftCode;
   const [subAmount, setSubAmount] = useState("");
   const [giftcode, setGiftcode] = useState("");
   const [busy, setBusy] = useState("");
@@ -40,7 +43,7 @@ export default function ShopTab({ session, notify, refreshSession }) {
             <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">Quy đổi</p>
             <h2 className="mt-1 text-lg font-extrabold">Đổi tiền tệ</h2>
           </div>
-          <span className="text-3xl" aria-hidden="true">🔄</span>
+          <ExchangeIcon aria-hidden="true" size={28} strokeWidth={1.8} />
         </div>
         <label className="mb-2 block text-sm font-semibold" htmlFor="exchange-amount">
           Số lượng {game.sub_currency_name || "tiền phụ"} nhận
@@ -84,7 +87,7 @@ export default function ShopTab({ session, notify, refreshSession }) {
             <p className="text-xs font-bold uppercase tracking-wide text-amber-700">Quà tặng</p>
             <h2 className="mt-1 text-lg font-extrabold">Đổi Giftcode</h2>
           </div>
-          <span className="text-3xl" aria-hidden="true">🎟️</span>
+          <GiftcodeIcon aria-hidden="true" size={28} strokeWidth={1.8} />
         </div>
         <label className="mb-2 block text-sm font-semibold" htmlFor="giftcode">Mã quà tặng</label>
         <input
