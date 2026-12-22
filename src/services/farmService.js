@@ -8,10 +8,10 @@ export function upgrade() {
   return apiRequest("/farm/upgrade", { method: "POST", body: JSON.stringify({}) });
 }
 
-export function exchange(amount) {
+export function exchange(subAmount) {
   return apiRequest("/shop/exchange", {
     method: "POST",
-    body: JSON.stringify({ amount }),
+    body: JSON.stringify({ sub_amount: subAmount }),
   });
 }
 
@@ -24,11 +24,4 @@ export function redeemGiftcode(code) {
 
 export function getReferrals() {
   return apiRequest("/referrals", { method: "GET" });
-}
-
-export function claimAdReward() {
-  return apiRequest("/tasks/watch-ad", {
-    method: "POST",
-    body: JSON.stringify({}),
-  });
 }

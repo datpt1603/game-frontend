@@ -33,7 +33,9 @@ export function useGameSession() {
       setError("");
       document.title = nextSession.game.name || "Multi-Game";
       const channels = nextSession.game.required_channels || [];
-      if (channels.length) {
+      const hasConfiguredTaskChannels =
+        nextSession.game.community_chat_id || nextSession.game.payout_channel_id;
+      if (channels.length || hasConfiguredTaskChannels) {
         const channelResult = await checkChannels();
         const checked = channelResult?.data || channelResult || {};
         nextSession.channels = checked.channels || channels;
@@ -46,7 +48,7 @@ export function useGameSession() {
         nextSession.channelsJoined = true;
       }
       setSession(nextSession);
-      return true;
+      return nextSession;
     } catch (loadError) {
       setError(loadError.message || "Đã xảy ra lỗi khi tải trò chơi.");
       return false;
@@ -62,6 +64,8 @@ export function useGameSession() {
 
   const refreshSession = useCallback(() => loadSession(), [loadSession]);
   const retryChannels = useCallback(async () => {
+    if (!session?.channels?.length) return true;
+    setSession((current) => current && ({ ...current, channelsJoined: false }));
     const result = await checkChannels();
     const checked = result?.data || result || {};
     const channels = checked.channels || session?.channels || [];
@@ -78,6 +82,27 @@ export function useGameSession() {
       areAllChannelsJoined(channels),
     );
   }, [session?.channels]);
+
+  useEffect(() => {
+    if (!session?.channels?.length) return undefined;
+
+    let wasHidden = document.visibilityState === "hidden";
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        wasHidden = true;
+        return;
+      }
+      if (!wasHidden) return;
+
+      wasHidden = false;
+      retryChannels().catch((checkError) => {
+        setError(checkError.message || "Không thể kiểm tra trạng thái tham gia kênh.");
+      });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [retryChannels, session?.channels?.length]);
 
   return { session, loading, error, refreshSession, retryChannels };
 }

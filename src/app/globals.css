@@ -93,6 +93,22 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   outline: none;
 }
 .field:focus { border-color: #6f4e37; box-shadow: 0 0 0 3px rgb(111 78 55 / 14%); }
+.exchange-input-wrap { position: relative; }
+.exchange-amount-input { padding-right: 5.25rem; }
+.exchange-max-button {
+  position: absolute;
+  top: 50%;
+  right: .45rem;
+  transform: translateY(-50%);
+  border: 1.5px solid #8e765d;
+  border-radius: .55rem;
+  background: #f5e6c8;
+  padding: .35rem .55rem;
+  color: #4a3222;
+  font-size: .75rem;
+  font-weight: 800;
+}
+.exchange-max-button:active:not(:disabled) { transform: translateY(calc(-50% + 1px)); }
 .loading-spinner {
   width: 2rem;
   height: 2rem;
@@ -100,6 +116,13 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   border-top-color: #6f4e37;
   border-radius: 50%;
   animation: spin .75s linear infinite;
+}
+.toast-safe-area {
+  top: calc(
+    var(--tg-safe-area-inset-top, 0px) +
+    var(--tg-content-safe-area-inset-top, 0px) +
+    12px
+  );
 }
 .toast-enter { animation: toast-in .2s ease-out; }
 @keyframes spin { to { transform: rotate(360deg); } }

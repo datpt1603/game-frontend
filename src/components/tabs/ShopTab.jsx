@@ -13,9 +13,21 @@ export default function ShopTab({ session, notify, refreshSession }) {
   const [giftcode, setGiftcode] = useState("");
   const [busy, setBusy] = useState("");
   const amount = Math.max(0, Number(subAmount) || 0);
-  const mainPerSub = Number(game.main_per_sub || 1);
-  const mainCost = useMemo(() => amount * mainPerSub, [amount, mainPerSub]);
+  const mainPerSub = Number(game.main_per_sub);
+  const validRate = Number.isFinite(mainPerSub) && mainPerSub > 0;
+  const mainCost = useMemo(
+    () => (validRate ? amount * mainPerSub : Number.POSITIVE_INFINITY),
+    [amount, mainPerSub, validRate],
+  );
   const mainBalance = Number(user.main_balance ?? user.main_currency_balance ?? 0);
+  const maxSubAmount =
+    validRate && Number.isFinite(mainBalance)
+      ? Math.floor(mainBalance / mainPerSub)
+      : 0;
+
+  function fillMaximumExchange() {
+    setSubAmount(String(maxSubAmount));
+  }
 
   async function submit(action, operation, successMessage) {
     setBusy(action);
@@ -48,34 +60,48 @@ export default function ShopTab({ session, notify, refreshSession }) {
         <label className="mb-2 block text-sm font-semibold" htmlFor="exchange-amount">
           Số lượng {game.sub_currency_name || "tiền phụ"} nhận
         </label>
-        <input
-          className="field"
-          id="exchange-amount"
-          inputMode="decimal"
-          min="0"
-          onChange={(event) => setSubAmount(event.target.value)}
-          placeholder="Nhập số lượng"
-          type="number"
-          value={subAmount}
-        />
+        <div className="exchange-input-wrap">
+          <input
+            className="field exchange-amount-input"
+            id="exchange-amount"
+            inputMode="numeric"
+            min="0"
+            onChange={(event) => setSubAmount(event.target.value)}
+            placeholder="Nhập số lượng"
+            step="1"
+            type="number"
+            value={subAmount}
+          />
+          <button
+            aria-label="Điền số tiền tối đa có thể đổi"
+            className="exchange-max-button"
+            disabled={Boolean(busy) || maxSubAmount < 1}
+            onClick={fillMaximumExchange}
+            type="button"
+          >
+            Tất cả
+          </button>
+        </div>
         <div className="my-4 flex items-center justify-between rounded-xl bg-slate-50 p-3 text-sm">
           <span>Bạn sẽ thanh toán</span>
           <strong>
-            {formatNumber(mainCost)} {game.main_currency_name || ""}
+            {validRate ? formatNumber(mainCost) : "—"} {game.main_currency_name || ""}
           </strong>
         </div>
         <p className="muted mb-3">
-          Tỷ lệ: 1 {game.sub_currency_name || "tiền phụ"} = {formatNumber(mainPerSub)} {game.main_currency_name || "tiền chính"}
+          Tỷ lệ: 1 {game.sub_currency_name || "tiền phụ"} = {validRate ? formatNumber(mainPerSub) : "—"} {game.main_currency_name || "tiền chính"}
         </p>
         <button
           className="button-primary w-full"
-          disabled={Boolean(busy) || amount <= 0 || mainCost > mainBalance}
+          disabled={Boolean(busy) || !validRate || amount <= 0 || mainCost > mainBalance}
           onClick={() => submit("exchange", () => exchange(amount), "Đổi tiền thành công!")}
           type="button"
         >
           {busy === "exchange"
             ? "Đang xử lý..."
-            : mainCost > mainBalance
+            : !validRate
+              ? "Chưa có tỷ giá"
+              : mainCost > mainBalance
               ? "Không đủ số dư"
               : "Đổi ngay"}
         </button>

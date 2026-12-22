@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { getTurnstileSiteKey } from "@/lib/turnstile";
 
 export default function TurnstileWidget({ onToken }) {
   const containerRef = useRef(null);
   const widgetIdRef = useRef(null);
   const [error, setError] = useState("");
-  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
+  const siteKey = getTurnstileSiteKey();
 
   useEffect(() => {
     if (!siteKey) return undefined;
@@ -26,13 +27,13 @@ export default function TurnstileWidget({ onToken }) {
           },
           "expired-callback": () => onToken(""),
           "error-callback": () => {
-            setError("Không thể xác minh. Vui lòng tải lại.");
+            setError("Turnstile không chấp nhận Site Key hoặc tên miền hiện tại. Hãy kiểm tra cấu hình Cloudflare.");
             onToken("");
           },
         });
         return true;
       } catch {
-        setError("Không thể tải xác minh. Vui lòng thử lại.");
+        setError("Không thể khởi tạo Turnstile. Hãy kiểm tra Site Key và tên miền đã đăng ký trên Cloudflare.");
         return true;
       }
     };
@@ -61,11 +62,15 @@ export default function TurnstileWidget({ onToken }) {
   return (
     <div>
       <div ref={containerRef} />
-      {(error || (!siteKey && "Chưa cấu hình mã xác minh.")) && (
+      {error ? (
         <p className="mt-2 text-xs text-red-600" role="alert">
-          {error || "Chưa cấu hình mã xác minh."}
+          {error}
         </p>
-      )}
+      ) : !siteKey ? (
+        <p className="mt-2 text-xs text-amber-800" role="status">
+          Turnstile chưa bật. Yêu cầu rút chỉ được xử lý nếu Secret Key phía máy chủ cũng chưa cấu hình.
+        </p>
+      ) : null}
     </div>
   );
 }

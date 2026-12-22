@@ -56,6 +56,9 @@ export default function JoinChannelGate({ channels = [], onCheckAgain }) {
                   <p className="truncate font-semibold">
                     {channel.title || channel.name || channel.username || "Kênh cộng đồng"}
                   </p>
+                  {channel.chat_id && (
+                    <p className="truncate text-xs text-slate-500">{channel.chat_id}</p>
+                  )}
                   <p className={`flex items-center gap-1 text-xs ${joined ? "text-emerald-700" : "text-amber-700"}`}>
                     {joined && <CheckIcon aria-hidden="true" size={13} />}
                     {joined ? "Đã tham gia" : "Chưa tham gia"}
