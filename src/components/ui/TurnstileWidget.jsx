@@ -66,10 +66,6 @@ export default function TurnstileWidget({ onToken }) {
         <p className="mt-2 text-xs text-red-600" role="alert">
           {error}
         </p>
-      ) : !siteKey ? (
-        <p className="mt-2 text-xs text-amber-800" role="status">
-          Turnstile chưa bật. Yêu cầu rút chỉ được xử lý nếu Secret Key phía máy chủ cũng chưa cấu hình.
-        </p>
       ) : null}
     </div>
   );
