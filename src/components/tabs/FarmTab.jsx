@@ -75,8 +75,63 @@ export default function FarmTab({ session, notify, refreshSession }) {
     }
   }
 
-  function onHarvest() {
-    return runAction("harvest", harvest, "Thu hoạch thành công!");
+  async function onHarvest() {
+    if (game.require_ad_on_harvest !== true) {
+      return runAction("harvest", harvest, "Thu hoạch thành công!");
+    }
+
+    if (!game.adsgram_harvest_block_id) {
+      notify("Quảng cáo thu hoạch chưa được cấu hình.", "error");
+      return;
+    }
+
+    if (typeof window === "undefined" || !window.Adsgram?.init) {
+      notify("Quảng cáo chưa sẵn sàng. Vui lòng thử lại.", "error");
+      return;
+    }
+
+    const startingBalance = mainBalance;
+    const startingReadyAt = readyAt;
+    setBusy("harvest-ad");
+
+    try {
+      await showAdsgramAd(game.adsgram_harvest_block_id);
+    } catch (error) {
+      notify(
+        error.message === "Quảng cáo chưa sẵn sàng. Vui lòng thử lại."
+          ? error.message
+          : "Xem hết quảng cáo để thu hoạch nhé!",
+        "error",
+      );
+      setBusy("");
+      return;
+    }
+
+    setBusy("harvest-confirming");
+    try {
+      await wait(1800);
+      const refreshed = await refreshSession();
+      const refreshedBalance = Number(refreshed?.user?.main_balance);
+      const balanceIncreased =
+        startingBalance !== null &&
+        Number.isFinite(refreshedBalance) &&
+        refreshedBalance > startingBalance;
+      const nextReadyAt = refreshed?.user?.harvest_ready_at;
+      const shiftReset = Boolean(nextReadyAt && nextReadyAt !== startingReadyAt);
+
+      if (refreshed && (balanceIncreased || shiftReset)) {
+        notify("Thu hoạch thành công!", "success");
+      } else {
+        notify(
+          "Chưa xác nhận được thu hoạch. Vui lòng tải lại sau vài giây.",
+          "error",
+        );
+      }
+    } catch (error) {
+      notify(error.message || "Chưa xác nhận được thu hoạch. Vui lòng tải lại sau vài giây.", "error");
+    } finally {
+      setBusy("");
+    }
   }
 
   function onUpgrade() {
@@ -203,8 +258,20 @@ export default function FarmTab({ session, notify, refreshSession }) {
         >
           <span aria-hidden="true"><HarvestIcon size={18} /></span>
           <span>
-            <strong>{busy === "harvest" ? "ĐANG THU..." : "THU HOẠCH"}</strong>
-            <small>{canHarvest ? "Thu hoạch ngay" : "Chưa đến ca"}</small>
+            <strong>
+              {busy === "harvest-confirming"
+                ? "Đang xác nhận thu hoạch..."
+                : busy === "harvest-ad"
+                  ? "ĐANG XEM QC..."
+                  : "THU HOẠCH"}
+            </strong>
+            <small>
+              {canHarvest
+                ? game.require_ad_on_harvest
+                  ? "Xem quảng cáo để thu hoạch"
+                  : "Thu hoạch ngay"
+                : "Chưa đến ca"}
+            </small>
           </span>
         </button>
         <button

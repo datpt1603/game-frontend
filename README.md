@@ -43,6 +43,9 @@ cho channel có `chat_id` trùng với `community_chat_id` hoặc `payout_channe
 mỗi người chơi chỉ nhận một lần cho từng `task_key`. Cấu hình ID kênh trong
 backend `.env` bằng `TELEGRAM_COFFEE_COMMUNITY_CHAT_ID` và
 `TELEGRAM_COFFEE_PAYOUT_CHANNEL_ID`, sau đó chạy seeder để lưu vào bảng `games`.
+`GameSeeder` đồng bộ mọi key trong `services.telegram.games.{slug}` nếu tên key
+trùng với field được phép lưu của model `Game`; các cấu hình global như
+`TURNSTILE_SECRET_KEY` không thuộc dữ liệu game nên không được ghi vào bảng này.
 
 ## Chạy ứng dụng
 
