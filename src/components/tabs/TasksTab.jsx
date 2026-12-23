@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { showAdsgramAd } from "@/lib/adsgram";
+import { createMonetagYmid, isMonetagEnabled, showGameAd, showMonetag } from "@/lib/gameAds";
 import { resolveGameIcons, UI_ICONS } from "@/lib/gameIcons";
 import { claimChannelTask, getChannelTasks } from "@/services/channelTaskService";
 import { formatCountdown, formatNumber } from "@/utils/format";
 
 const wait = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
-function AdRewardButton({ initialCooldownSeconds, busy, exhausted, onClick }) {
+function AdRewardButton({ initialCooldownSeconds, busy, exhausted, adAvailable, onClick }) {
   const [cooldownSeconds, setCooldownSeconds] = useState(initialCooldownSeconds);
   const isCoolingDown = cooldownSeconds > 0;
 
@@ -25,7 +25,7 @@ function AdRewardButton({ initialCooldownSeconds, busy, exhausted, onClick }) {
   return (
     <button
       className="button-primary w-full"
-      disabled={Boolean(busy) || exhausted || isCoolingDown}
+      disabled={Boolean(busy) || exhausted || isCoolingDown || !adAvailable}
       onClick={onClick}
       type="button"
     >
@@ -43,6 +43,36 @@ function AdRewardButton({ initialCooldownSeconds, busy, exhausted, onClick }) {
               Xem quảng cáo
             </>
           )}
+    </button>
+  );
+}
+
+function PopBonusButton({ initialCooldownSeconds, busy, onClick }) {
+  const [cooldownSeconds, setCooldownSeconds] = useState(initialCooldownSeconds);
+  const isCoolingDown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    if (!isCoolingDown) return undefined;
+
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isCoolingDown]);
+
+  return (
+    <button
+      className="button-secondary mt-3 w-full"
+      disabled={Boolean(busy) || isCoolingDown}
+      onClick={onClick}
+      type="button"
+    >
+      {busy === "pop-bonus"
+        ? "Đang mở ưu đãi..."
+        : isCoolingDown
+          ? `Vui lòng chờ ${formatCountdown(cooldownSeconds * 1000)}`
+          : "Mở ưu đãi nhận thưởng"}
     </button>
   );
 }
@@ -66,6 +96,7 @@ export default function TasksTab({ session, notify, refreshSession }) {
   const [channelTasksError, setChannelTasksError] = useState("");
   const [channelTasksRefresh, setChannelTasksRefresh] = useState(0);
   const [claimingChannel, setClaimingChannel] = useState("");
+  const [localPopCooldown, setLocalPopCooldown] = useState({ seconds: 0, version: 0 });
   const views = Number(user.ad_views_today ?? user.ad_views_count ?? 0);
   const dailyLimit = Number(game.ad_daily_limit ?? user.ad_daily_limit ?? 0);
   const rawReward = game.ad_reward_amount;
@@ -73,6 +104,18 @@ export default function TasksTab({ session, notify, refreshSession }) {
   const reward = Number.isFinite(parsedReward) ? parsedReward : null;
   const exhausted = dailyLimit > 0 && views >= dailyLimit;
   const cooldownSeconds = Math.max(0, Number(user.ad_cooldown_remaining_seconds) || 0);
+  const serverPopCooldownSeconds = Math.max(
+    0,
+    Number(user.pop_bonus_cooldown_remaining_seconds) || 0,
+  );
+  const popCooldownSeconds =
+    serverPopCooldownSeconds > 0 ? serverPopCooldownSeconds : localPopCooldown.seconds;
+  const popCooldownKey =
+    serverPopCooldownSeconds > 0
+      ? `server-${serverPopCooldownSeconds}`
+      : `local-${localPopCooldown.version}`;
+  const monetagAvailable = isMonetagEnabled(game);
+  const adAvailable = Boolean(game.adsgram_reward_block_id) || monetagAvailable;
 
   useEffect(() => {
     let active = true;
@@ -98,7 +141,12 @@ export default function TasksTab({ session, notify, refreshSession }) {
   async function watchAd() {
     setBusy("watching");
     try {
-      await showAdsgramAd(game.adsgram_reward_block_id);
+      await showGameAd({
+        game,
+        telegramId: user.telegram_id,
+        placement: "main",
+        adsgramBlockId: game.adsgram_reward_block_id,
+      });
       setBusy("confirming");
       await wait(1800);
       const refreshed = await refreshSession();
@@ -120,6 +168,7 @@ export default function TasksTab({ session, notify, refreshSession }) {
         "Quảng cáo chưa được cấu hình.",
         "Quảng cáo chưa sẵn sàng. Vui lòng thử lại.",
         "Bạn chưa xem hết quảng cáo.",
+        "Lượt quảng cáo này chưa đủ điều kiện nhận thưởng.",
       ];
       notify(
         knownMessages.includes(error.message)
@@ -127,6 +176,56 @@ export default function TasksTab({ session, notify, refreshSession }) {
           : "Không thể phát quảng cáo lúc này. Vui lòng thử lại sau.",
         "error",
       );
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function openRewardPopup() {
+    setBusy("pop-bonus");
+    try {
+      const ymid = createMonetagYmid(game, user.telegram_id, "pop_bonus");
+      const result = await showMonetag({
+        game,
+        telegramId: user.telegram_id,
+        placement: "pop_bonus",
+        type: "pop",
+        ymid,
+      });
+
+      if (result?.reward_event_type !== "valued") {
+        notify("Ưu đãi chưa đủ điều kiện nhận thưởng. Vui lòng thử lại.", "error");
+        return;
+      }
+
+      await wait(1800);
+      const refreshed = await refreshSession();
+      const nextServerPopCooldown = Math.max(
+        0,
+        Number(refreshed?.user?.pop_bonus_cooldown_remaining_seconds) || 0,
+      );
+      const configuredCooldownSeconds = Math.max(
+        0,
+        (Number(game.ad_cooldown_minutes) || 0) * 60,
+      );
+      if (nextServerPopCooldown === 0 && configuredCooldownSeconds > 0) {
+        setLocalPopCooldown((current) => ({
+          seconds: configuredCooldownSeconds,
+          version: current.version + 1,
+        }));
+      } else {
+        setLocalPopCooldown({ seconds: 0, version: 0 });
+      }
+      const nextBalance = Number(refreshed?.user?.main_balance ?? refreshed?.user?.main_currency_balance);
+      const currentBalance = Number(user.main_balance ?? user.main_currency_balance ?? 0);
+      notify(
+        refreshed && Number.isFinite(nextBalance) && nextBalance > currentBalance
+          ? "Đã nhận thưởng ưu đãi!"
+          : "Đã xem ưu đãi; số dư chưa cập nhật, vui lòng tải lại sau.",
+        refreshed && Number.isFinite(nextBalance) && nextBalance > currentBalance ? "success" : "error",
+      );
+    } catch {
+      notify("Hiện chưa có ưu đãi quảng cáo. Vui lòng thử lại sau.", "error");
     } finally {
       setBusy("");
     }
@@ -180,9 +279,18 @@ export default function TasksTab({ session, notify, refreshSession }) {
           busy={busy}
           exhausted={exhausted}
           initialCooldownSeconds={cooldownSeconds}
+          adAvailable={adAvailable}
           key={cooldownSeconds}
           onClick={watchAd}
         />
+        {monetagAvailable && (
+          <PopBonusButton
+            busy={busy}
+            initialCooldownSeconds={popCooldownSeconds}
+            key={popCooldownKey}
+            onClick={openRewardPopup}
+          />
+        )}
       </section>
 
       <section className="panel">

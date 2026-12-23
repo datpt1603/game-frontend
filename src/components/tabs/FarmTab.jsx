@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { harvest, upgrade } from "@/services/farmService";
-import { showAdsgramAd } from "@/lib/adsgram";
+import { isMonetagEnabled, showGameAd } from "@/lib/gameAds";
 import { resolveGameIcons, UI_ICONS } from "@/lib/gameIcons";
 import { useCountdown } from "@/hooks/useCountdown";
 import { formatNumber } from "@/utils/format";
@@ -80,13 +80,9 @@ export default function FarmTab({ session, notify, refreshSession }) {
       return runAction("harvest", harvest, "Thu hoạch thành công!");
     }
 
-    if (!game.adsgram_harvest_block_id) {
+    const monetagAvailable = isMonetagEnabled(game);
+    if (!game.adsgram_harvest_block_id && !monetagAvailable) {
       notify("Quảng cáo thu hoạch chưa được cấu hình.", "error");
-      return;
-    }
-
-    if (typeof window === "undefined" || !window.Adsgram?.init) {
-      notify("Quảng cáo chưa sẵn sàng. Vui lòng thử lại.", "error");
       return;
     }
 
@@ -95,12 +91,22 @@ export default function FarmTab({ session, notify, refreshSession }) {
     setBusy("harvest-ad");
 
     try {
-      await showAdsgramAd(game.adsgram_harvest_block_id);
+      await showGameAd({
+        game,
+        telegramId: user.telegram_id,
+        placement: "harvest",
+        adsgramBlockId: game.adsgram_harvest_block_id,
+      });
     } catch (error) {
+      const knownMessages = [
+        "Quảng cáo chưa được cấu hình.",
+        "Bạn chưa xem hết quảng cáo.",
+        "Lượt quảng cáo này chưa đủ điều kiện nhận thưởng.",
+      ];
       notify(
-        error.message === "Quảng cáo chưa sẵn sàng. Vui lòng thử lại."
+        knownMessages.includes(error.message)
           ? error.message
-          : "Xem hết quảng cáo để thu hoạch nhé!",
+          : "Hiện chưa có quảng cáo khả dụng. Vui lòng thử lại sau.",
         "error",
       );
       setBusy("");
@@ -141,7 +147,12 @@ export default function FarmTab({ session, notify, refreshSession }) {
   async function onSpeedup() {
     setBusy("ad");
     try {
-      await showAdsgramAd(game.adsgram_speedup_block_id);
+      await showGameAd({
+        game,
+        telegramId: user.telegram_id,
+        placement: "speedup",
+        adsgramBlockId: game.adsgram_speedup_block_id,
+      });
       await wait(2000);
       const refreshed = await refreshSession();
       notify(
@@ -149,7 +160,17 @@ export default function FarmTab({ session, notify, refreshSession }) {
         refreshed ? "success" : "error",
       );
     } catch (error) {
-      notify(error.message || "Không thể phát quảng cáo.", "error");
+      const knownMessages = [
+        "Quảng cáo chưa được cấu hình.",
+        "Bạn chưa xem hết quảng cáo.",
+        "Lượt quảng cáo này chưa đủ điều kiện nhận thưởng.",
+      ];
+      notify(
+        knownMessages.includes(error.message)
+          ? error.message
+          : "Hiện chưa có quảng cáo khả dụng. Vui lòng thử lại sau.",
+        "error",
+      );
     } finally {
       setBusy("");
     }
@@ -280,7 +301,7 @@ export default function FarmTab({ session, notify, refreshSession }) {
             canHarvest ||
             Boolean(busy) ||
             adReduceMinutes === null ||
-            !game.adsgram_speedup_block_id
+            (!game.adsgram_speedup_block_id && !isMonetagEnabled(game))
           }
           onClick={onSpeedup}
           type="button"
