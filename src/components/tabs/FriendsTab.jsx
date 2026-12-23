@@ -2,13 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getReferrals } from "@/services/farmService";
-import { UI_ICONS } from "@/lib/gameIcons";
+import { resolveGameIcons, UI_ICONS } from "@/lib/gameIcons";
 import { formatNumber } from "@/utils/format";
 
 export default function FriendsTab({ session, notify }) {
   const { game, user } = session;
   const FriendsIcon = UI_ICONS.friends;
   const FriendIcon = UI_ICONS.friend;
+  const MainCurrencyIcon = resolveGameIcons(game).mainCurrency;
   const [friends, setFriends] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -84,11 +85,20 @@ export default function FriendsTab({ session, notify }) {
                   <p className="truncate font-semibold">
                     {friend.first_name || friend.name || friend.username || "Người chơi"}
                   </p>
-                  {friend.created_at && (
-                    <p className="text-xs text-slate-500">
-                      Tham gia: {new Date(friend.created_at).toLocaleDateString("vi-VN")}
-                    </p>
-                  )}
+                  <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <MainCurrencyIcon aria-hidden="true" className="shrink-0" size={13} />
+                      <span className="shrink-0 font-semibold text-slate-700">
+                        {formatNumber(friend.main_balance ?? 0)}
+                      </span>
+                      <span className="truncate">{game.main_currency_name || ""}</span>
+                    </span>
+                    {friend.created_at && (
+                      <span>
+                        Tham gia: {new Date(friend.created_at).toLocaleDateString("vi-VN")}
+                      </span>
+                    )}
+                  </div>
                 </div>
               </li>
             ))}
