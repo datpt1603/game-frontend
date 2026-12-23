@@ -38,8 +38,13 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
   const [historyLoading, setHistoryLoading] = useState(true);
   const [historyError, setHistoryError] = useState("");
   const numericAmount = Number(amount) || 0;
-  const mainCost = validRate ? numericAmount * mainPerVnd : Number.POSITIVE_INFINITY;
-  const hasEnoughBalance = validRate && Number.isFinite(mainCost) && mainCost <= mainBalance;
+  const convertedVnd = validRate ? numericAmount / mainPerVnd : 0;
+  const withdrawalVndAmount = validRate
+    ? Math.floor(convertedVnd / 5000) * 5000
+    : 0;
+  const mainCost = validRate ? withdrawalVndAmount * mainPerVnd : Number.POSITIVE_INFINITY;
+  const hasEnoughBalance =
+    validRate && numericAmount <= mainBalance && mainCost <= mainBalance;
   const maximumWithdrawVnd = validRate
     ? Math.floor(mainBalance / mainPerVnd / 5000) * 5000
     : 0;
@@ -63,18 +68,22 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
 
   const handleToken = useCallback((token) => setTurnstileToken(token), []);
 
-  function fillMaximumWithdrawal() {
-    setAmount(String(maximumWithdrawVnd));
+  function fillAllBalance() {
+    setAmount(String(mainBalance));
   }
 
   async function submitWithdrawal(event) {
     event.preventDefault();
-    if (numericAmount <= 0 || numericAmount < minimum) {
-      notify(`Số tiền rút tối thiểu là ${formatVnd(minimum)}.`, "error");
+    if (numericAmount <= 0) {
+      notify(`Vui lòng nhập số ${currencyName} muốn rút.`, "error");
       return;
     }
-    if (numericAmount % 5000 !== 0) {
-      notify("Số tiền rút phải là bội số của 5.000 ₫.", "error");
+    if (numericAmount > mainBalance) {
+      notify(`Số dư không đủ ${currencyName} để rút số tiền này.`, "error");
+      return;
+    }
+    if (withdrawalVndAmount < minimum) {
+      notify(`Số tiền rút tối thiểu là ${formatVnd(minimum)}.`, "error");
       return;
     }
     if (!validRate) {
@@ -97,7 +106,7 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
     setBusy(true);
     try {
       await createWithdrawal({
-        amount: numericAmount,
+        vnd_amount: withdrawalVndAmount,
         bank_code: bankCode,
         account_number: accountNumber.trim(),
         account_name: accountName.trim().toUpperCase(),
@@ -131,7 +140,14 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
         </div>
         <div className="mb-4 space-y-2 rounded-xl border border-amber-900/10 bg-amber-50/80 p-3 text-sm">
           <div className="flex items-start justify-between gap-3">
-            <span className="text-slate-600">Số dư hiện tại</span>
+            <div>
+              <span className="text-slate-600">Số dư hiện tại</span>
+              {validRate && (
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Quy đổi khoảng {formatVnd(Math.floor(mainBalance / mainPerVnd))}
+                </p>
+              )}
+            </div>
             <strong className="text-right">{formatNumber(mainBalance)} {currencyName}</strong>
           </div>
           <div className="flex items-center justify-between gap-3">
@@ -147,11 +163,11 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
               <strong className="block">{validRate ? formatVnd(maximumWithdrawVnd) : "—"}</strong>
               <button
                 className="mt-1 text-xs font-bold text-emerald-800 underline disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={busy || maximumWithdrawVnd <= 0 || maximumWithdrawVnd < minimum}
-                onClick={fillMaximumWithdrawal}
+                disabled={busy || !validRate || mainBalance <= 0}
+                onClick={fillAllBalance}
                 type="button"
               >
-                Điền tối đa
+                Tất cả
               </button>
             </div>
           </div>
@@ -164,28 +180,39 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
         <form className="space-y-3" onSubmit={submitWithdrawal}>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
-              <label className="block text-sm font-semibold" htmlFor="withdraw-amount">Số tiền muốn rút (VNĐ)</label>
-              <span className="text-xs text-slate-500">Bội số 5.000 ₫</span>
+              <label className="block text-sm font-semibold" htmlFor="withdraw-amount">
+                Số {currencyName} muốn rút
+              </label>
+              <span className="text-xs text-slate-500">Bội số 5.000 ₫ quy đổi</span>
             </div>
             <input
               className="field"
               id="withdraw-amount"
               inputMode="numeric"
-              min={minimum}
+              max={mainBalance}
+              min="1"
               onChange={(event) => setAmount(event.target.value)}
-              placeholder="Nhập số tiền"
-              step="5000"
+              placeholder={`Nhập số ${currencyName}`}
+              step="1"
               type="number"
               value={amount}
             />
             {numericAmount > 0 && validRate && Number.isFinite(mainCost) && (
               <div className="mt-2 rounded-lg bg-stone-50 px-3 py-2 text-sm">
                 <p className="text-slate-700">
-                  Sẽ trừ <strong>{formatNumber(mainCost)} {currencyName}</strong> khỏi số dư.
+                  Quy đổi khoảng <strong>{formatVnd(Math.floor(convertedVnd))}</strong>.
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Số tiền rút theo bội số 5.000 ₫: {formatVnd(withdrawalVndAmount)}.
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Sẽ trừ {formatNumber(mainCost)} {currencyName} khỏi số dư.
                 </p>
                 {!hasEnoughBalance && (
                   <p className="mt-1 font-semibold text-red-700">
-                    Còn thiếu {formatNumber(mainCost - mainBalance)} {currencyName}.
+                    {numericAmount > mainBalance
+                      ? `Số dư hiện tại là ${formatNumber(mainBalance)} ${currencyName}.`
+                      : `Số tiền quy đổi chưa đạt mức rút tối thiểu ${formatVnd(minimum)}.`}
                   </p>
                 )}
               </div>
@@ -222,7 +249,7 @@ export default function WithdrawTab({ session, notify, refreshSession }) {
           <TurnstileWidget key={widgetVersion} onToken={handleToken} />
           <button
             className="button-primary w-full"
-            disabled={busy || numericAmount <= 0 || numericAmount < minimum || numericAmount % 5000 !== 0 || !hasEnoughBalance || (requiresTurnstile && !turnstileToken)}
+            disabled={busy || numericAmount <= 0 || withdrawalVndAmount < minimum || !hasEnoughBalance || (requiresTurnstile && !turnstileToken)}
             type="submit"
           >
             {busy ? "Đang gửi yêu cầu..." : "Gửi yêu cầu rút"}
