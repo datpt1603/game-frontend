@@ -1,14 +1,64 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { harvest, upgrade } from "@/services/farmService";
 import { isMonetagEnabled, showGameAd } from "@/lib/gameAds";
 import { resolveGameIcons, UI_ICONS } from "@/lib/gameIcons";
 import { useCountdown } from "@/hooks/useCountdown";
-import { formatNumber } from "@/utils/format";
+import { formatCountdown, formatNumber } from "@/utils/format";
 
 const wait = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+
+function SpeedupButton({
+  initialCooldownSeconds,
+  canHarvest,
+  busy,
+  adReduceMinutes,
+  disabled,
+  onClick,
+}) {
+  const SpeedupIcon = UI_ICONS.speedup;
+  const AdIcon = UI_ICONS.ad;
+  const [cooldownSeconds, setCooldownSeconds] = useState(initialCooldownSeconds);
+  const isCoolingDown = cooldownSeconds > 0;
+
+  useEffect(() => {
+    if (!isCoolingDown) return undefined;
+
+    const timer = window.setInterval(() => {
+      setCooldownSeconds((remaining) => Math.max(0, remaining - 1));
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [isCoolingDown]);
+
+  return (
+    <button
+      className="farm-action-button speed-action"
+      disabled={canHarvest || Boolean(busy) || isCoolingDown || disabled}
+      onClick={onClick}
+      type="button"
+    >
+      <span aria-hidden="true"><SpeedupIcon size={18} /></span>
+      <span>
+        <strong>
+          {busy === "ad"
+            ? "ĐANG TẢI..."
+            : isCoolingDown
+              ? `CHỜ ${formatCountdown(cooldownSeconds * 1000)}`
+              : "TĂNG TỐC"}
+        </strong>
+        <small className="ad-caption">
+          <AdIcon aria-hidden="true" size={11} />
+          {adReduceMinutes === null
+            ? "Chưa có cấu hình quảng cáo"
+            : `Xem QC · giảm ${formatNumber(adReduceMinutes)} phút`}
+        </small>
+      </span>
+    </button>
+  );
+}
 
 export default function FarmTab({ session, notify, refreshSession }) {
   const { game, user, level_config: levelConfig } = session;
@@ -17,9 +67,8 @@ export default function FarmTab({ session, notify, refreshSession }) {
   const MainCurrencyIcon = icons.mainCurrency;
   const SubCurrencyIcon = icons.subCurrency;
   const HarvestIcon = UI_ICONS.harvest;
-  const AdIcon = UI_ICONS.ad;
-  const SpeedupIcon = UI_ICONS.speedup;
   const [busy, setBusy] = useState("");
+  const [localSpeedupCooldown, setLocalSpeedupCooldown] = useState({ seconds: 0, version: 0 });
   const rawLevel = user.farm_level ?? user.level ?? user.current_level;
   const parsedLevel = rawLevel == null ? Number.NaN : Number(rawLevel);
   const level = Number.isFinite(parsedLevel) ? parsedLevel : null;
@@ -51,6 +100,18 @@ export default function FarmTab({ session, notify, refreshSession }) {
   const adReduceMinutes = Number.isFinite(parsedAdReduceMinutes)
     ? parsedAdReduceMinutes
     : null;
+  const serverSpeedupCooldownSeconds = Math.max(
+    0,
+    Number(user.speedup_cooldown_remaining_seconds) || 0,
+  );
+  const speedupCooldownSeconds =
+    serverSpeedupCooldownSeconds > 0
+      ? serverSpeedupCooldownSeconds
+      : localSpeedupCooldown.seconds;
+  const speedupCooldownKey =
+    serverSpeedupCooldownSeconds > 0
+      ? `server-${serverSpeedupCooldownSeconds}`
+      : `local-${localSpeedupCooldown.version}`;
   const atMaxLevel =
     (maxLevel !== null && level !== null && level >= maxLevel) || upgradeCost === 0;
   const canUpgrade =
@@ -155,6 +216,22 @@ export default function FarmTab({ session, notify, refreshSession }) {
       });
       await wait(2000);
       const refreshed = await refreshSession();
+      const nextServerCooldown = Math.max(
+        0,
+        Number(refreshed?.user?.speedup_cooldown_remaining_seconds) || 0,
+      );
+      const configuredCooldownSeconds = Math.max(
+        0,
+        (Number(game.ad_cooldown_minutes) || 0) * 60,
+      );
+      if (nextServerCooldown === 0 && configuredCooldownSeconds > 0) {
+        setLocalSpeedupCooldown((current) => ({
+          seconds: configuredCooldownSeconds,
+          version: current.version + 1,
+        }));
+      } else {
+        setLocalSpeedupCooldown({ seconds: 0, version: 0 });
+      }
       notify(
         refreshed ? "Đã cập nhật thời gian chờ." : "Đã xem quảng cáo nhưng chưa tải được trạng thái mới.",
         refreshed ? "success" : "error",
@@ -295,28 +372,18 @@ export default function FarmTab({ session, notify, refreshSession }) {
             </small>
           </span>
         </button>
-        <button
-          className="farm-action-button speed-action"
+        <SpeedupButton
+          adReduceMinutes={adReduceMinutes}
+          busy={busy}
+          canHarvest={canHarvest}
           disabled={
-            canHarvest ||
-            Boolean(busy) ||
             adReduceMinutes === null ||
             (!game.adsgram_speedup_block_id && !isMonetagEnabled(game))
           }
+          initialCooldownSeconds={speedupCooldownSeconds}
+          key={speedupCooldownKey}
           onClick={onSpeedup}
-          type="button"
-        >
-          <span aria-hidden="true"><SpeedupIcon size={18} /></span>
-          <span>
-            <strong>{busy === "ad" ? "ĐANG TẢI..." : "TĂNG TỐC"}</strong>
-            <small className="ad-caption">
-              <AdIcon aria-hidden="true" size={11} />
-              {adReduceMinutes === null
-                ? "Chưa có cấu hình quảng cáo"
-                : `Xem QC · giảm ${formatNumber(adReduceMinutes)} phút`}
-            </small>
-          </span>
-        </button>
+        />
       </div>
     </div>
   );
