@@ -25,3 +25,8 @@ export function redeemGiftcode(code) {
 export function getReferrals() {
   return apiRequest("/referrals", { method: "GET" });
 }
+
+export function getReferralLeaderboard(period = "week") {
+  const params = new URLSearchParams({ period });
+  return apiRequest(`/referrals/leaderboard?${params.toString()}`, { method: "GET" });
+}

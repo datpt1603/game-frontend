@@ -16,6 +16,7 @@ import {
   Store,
   Ticket,
   Timer,
+  Trophy,
   UserRound,
   Users,
   Wallet,
@@ -65,6 +66,7 @@ export const UI_ICONS = Object.freeze({
   giftCode: Ticket,
   mobile: Smartphone,
   channels: Megaphone,
+  trophy: Trophy,
   error: AlertCircle,
 });
 
